@@ -1,0 +1,2 @@
+com.benzi.editaccel/bin/rembg-cli filter=lfs diff=lfs merge=lfs -text
+com.benzi.editaccel/bin/yt-dlp filter=lfs diff=lfs merge=lfs -text

@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>EditAccel</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <!-- Header -->
+    <div id="header">
+        <span id="header-title">EditAccel</span>
+        <span id="header-status"></span>
+        <button id="btn-settings" class="icon-btn" title="Settings">&#9881;</button>
+    </div>
+
+    <!-- Dep Warning Banner (hidden by default) -->
+    <div id="dep-warning-banner" class="notice-bar" style="display:none; margin:0; border-radius:0;"></div>
+
+    <!-- Tab Bar -->
+    <div id="tab-bar">
+        <button class="tab-btn active" data-tab="mogrt">MOGRT</button>
+        <button class="tab-btn" data-tab="video">Video</button>
+        <button class="tab-btn" data-tab="image">Image</button>
+        <button class="tab-btn" data-tab="recommend">Recommend</button>
+    </div>
+
+    <!-- ============================================ -->
+    <!-- MOGRT TAB -->
+    <!-- ============================================ -->
+    <div id="tab-mogrt" class="tab-content active">
+        <div class="form-section">
+            <label>MOGRT File</label>
+            <div class="file-row">
+                <input type="text" id="mogrt-path" readonly placeholder="Select a .mogrt file...">
+                <button id="mogrt-browse" class="btn-small">Browse</button>
+            </div>
+        </div>
+
+        <div class="form-section">
+            <label>Marker Color</label>
+            <select id="mogrt-marker-color"></select>
+        </div>
+
+        <div class="form-section">
+            <label>Target Track</label>
+            <select id="mogrt-track"></select>
+        </div>
+
+        <!-- Text Field Mappings -->
+        <div class="form-section" id="mogrt-fields-section" style="display:none;">
+            <label>Text Field Mappings</label>
+            <div id="mogrt-fields-list"></div>
+            <button id="mogrt-add-field" class="btn-small" style="margin-top:4px;">+ Add Field</button>
+        </div>
+
+        <div class="form-section">
+            <label>Duration</label>
+            <select id="mogrt-duration-mode">
+                <option value="default">Match MOGRT Default</option>
+                <option value="custom">Custom (seconds)</option>
+            </select>
+            <input type="number" id="mogrt-duration-custom" class="inline-input" value="5"
+                   min="0.5" step="0.5" style="display:none;">
+        </div>
+
+        <div class="action-row">
+            <button id="mogrt-preview" class="btn-primary">Preview</button>
+            <button id="mogrt-insert" class="btn-primary" disabled>Insert All</button>
+        </div>
+
+        <!-- Preview Table -->
+        <div id="mogrt-preview-table" class="preview-table" style="display:none;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Timecode</th>
+                        <th>Marker Name</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody id="mogrt-preview-body"></tbody>
+            </table>
+        </div>
+
+        <div id="mogrt-progress" class="progress-area" style="display:none;"></div>
+    </div>
+
+    <!-- ============================================ -->
+    <!-- VIDEO TAB -->
+    <!-- ============================================ -->
+    <div id="tab-video" class="tab-content">
+        <div class="notice-bar">
+            &#9888; YouTube downloading may violate YouTube's Terms of Service.
+            This feature is for personal use at your own risk.
+        </div>
+
+        <div class="form-section">
+            <label>Marker Color</label>
+            <select id="video-marker-color"></select>
+        </div>
+
+        <div class="form-section">
+            <label>Target Track</label>
+            <select id="video-track"></select>
+        </div>
+
+        <div class="form-section">
+            <label>Save Path (relative to project)</label>
+            <input type="text" id="video-save-path" value="media/editaccel/">
+        </div>
+
+        <div class="action-row">
+            <button id="video-scan" class="btn-primary">Scan Markers</button>
+            <button id="video-download" class="btn-primary" disabled>Download &amp; Insert</button>
+        </div>
+
+        <div id="video-preview-table" class="preview-table" style="display:none;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Timecode</th>
+                        <th>URL</th>
+                        <th>Trim</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody id="video-preview-body"></tbody>
+            </table>
+        </div>
+
+        <div id="video-progress" class="progress-area" style="display:none;"></div>
+    </div>
+
+    <!-- ============================================ -->
+    <!-- IMAGE TAB -->
+    <!-- ============================================ -->
+    <div id="tab-image" class="tab-content">
+        <div class="form-section">
+            <label>Marker Color</label>
+            <select id="image-marker-color"></select>
+        </div>
+
+        <div class="form-section">
+            <label>Target Track</label>
+            <select id="image-track"></select>
+        </div>
+
+        <div class="form-section">
+            <label>Save Path (relative to project)</label>
+            <input type="text" id="image-save-path" value="media/editaccel/">
+        </div>
+
+        <div class="form-section">
+            <label>Duration (seconds)</label>
+            <input type="number" id="image-duration" value="5" min="0.5" step="0.5">
+        </div>
+
+        <div class="form-section checkbox-row">
+            <input type="checkbox" id="image-remove-bg">
+            <label for="image-remove-bg">Remove Background (rembg)</label>
+        </div>
+
+        <div class="action-row">
+            <button id="image-scan" class="btn-primary">Scan Markers</button>
+            <button id="image-download" class="btn-primary" disabled>Download &amp; Insert</button>
+        </div>
+
+        <div id="image-preview-table" class="preview-table" style="display:none;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Timecode</th>
+                        <th>URL</th>
+                        <th>BG Remove</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody id="image-preview-body"></tbody>
+            </table>
+        </div>
+
+        <div id="image-progress" class="progress-area" style="display:none;"></div>
+    </div>
+
+    <!-- ============================================ -->
+    <!-- RECOMMEND TAB -->
+    <!-- ============================================ -->
+    <div id="tab-recommend" class="tab-content">
+        <div class="form-section">
+            <label>Media Type</label>
+            <div class="toggle-group">
+                <button class="toggle-btn active" data-type="image" id="rec-type-image">Image</button>
+                <button class="toggle-btn" data-type="video" id="rec-type-video">Video</button>
+            </div>
+        </div>
+
+        <div class="form-section">
+            <label>Marker Color</label>
+            <select id="rec-marker-color"></select>
+        </div>
+
+        <div class="form-section">
+            <label>Target Track</label>
+            <select id="rec-track"></select>
+        </div>
+
+        <div class="form-section checkbox-row" id="rec-bg-section">
+            <input type="checkbox" id="rec-remove-bg">
+            <label for="rec-remove-bg">Remove Background (images only)</label>
+        </div>
+
+        <div class="action-row">
+            <button id="rec-search" class="btn-primary">Search &amp; Match</button>
+            <button id="rec-insert" class="btn-primary" disabled>Download &amp; Insert All</button>
+        </div>
+
+        <div id="rec-preview-table" class="preview-table" style="display:none;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Keyword</th>
+                        <th>Recommended</th>
+                        <th>Preview</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="rec-preview-body"></tbody>
+            </table>
+        </div>
+
+        <div id="rec-progress" class="progress-area" style="display:none;"></div>
+    </div>
+
+    <!-- ============================================ -->
+    <!-- SETTINGS OVERLAY -->
+    <!-- ============================================ -->
+    <div id="settings-overlay" style="display:none;">
+        <div id="settings-panel">
+            <div class="settings-header">
+                <span>Settings</span>
+                <button id="settings-close" class="icon-btn">&times;</button>
+            </div>
+            <div class="settings-body">
+                <div class="form-section">
+                    <label>Default Media Save Path
+                        <span class="info-bubble" title="Relative to your Premiere project folder (e.g. media/editaccel/)">&#9432;</span>
+                    </label>
+                    <input type="text" id="set-save-path" value="media/editaccel/">
+                </div>
+                <div class="form-section">
+                    <label>Default Duration Mode</label>
+                    <select id="set-duration-mode">
+                        <option value="default">Match MOGRT Default</option>
+                        <option value="custom">Custom</option>
+                    </select>
+                </div>
+                <div class="form-section">
+                    <label>Custom Duration (seconds)</label>
+                    <input type="number" id="set-custom-duration" value="5" min="0.5" step="0.5">
+                </div>
+                <div class="form-section">
+                    <label>Default Target Track</label>
+                    <input type="number" id="set-default-track" value="2" min="1">
+                </div>
+                <hr>
+                <div class="form-section">
+                    <label>Pexels API Key
+                        <span class="info-bubble info-link" data-url="https://www.pexels.com/api/" title="Free &mdash; sign up at pexels.com/api and copy your key">&#9432;</span>
+                    </label>
+                    <input type="text" id="set-pexels-key" placeholder="Optional &mdash; needed for Recommend tab">
+                </div>
+                <div class="form-section">
+                    <label>Pixabay API Key
+                        <span class="info-bubble info-link" data-url="https://pixabay.com/api/docs/" title="Free &mdash; sign up at pixabay.com/api/docs and copy your key">&#9432;</span>
+                    </label>
+                    <input type="text" id="set-pixabay-key" placeholder="Optional &mdash; needed for Recommend tab">
+                </div>
+                <hr>
+                <div class="form-section">
+                    <label>yt-dlp Path
+                        <span class="info-bubble" title="Bundled with EditAccel. Leave blank to use the built-in version, or enter a custom path.">&#9432;</span>
+                    </label>
+                    <input type="text" id="set-ytdlp-path" placeholder="Leave blank for bundled version">
+                </div>
+                <div class="form-section">
+                    <label>rembg-cli Path
+                        <span class="info-bubble" title="Bundled with EditAccel. Leave blank to use the built-in version, or enter a custom path.">&#9432;</span>
+                    </label>
+                    <input type="text" id="set-rembg-path" placeholder="Leave blank for bundled version">
+                </div>
+                <hr>
+                <div class="form-section">
+                    <label>Dependency Status</label>
+                    <div id="dep-check-results" class="dep-check-list">
+                        <span style="color:#999;">Click Check to verify</span>
+                    </div>
+                </div>
+                <div class="action-row">
+                    <button id="dep-check-btn" class="btn-small">Check Dependencies</button>
+                    <button id="settings-save" class="btn-primary">Save Settings</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================ -->
+    <!-- ERROR SUMMARY MODAL -->
+    <!-- ============================================ -->
+    <div id="error-overlay" style="display:none;">
+        <div id="error-panel">
+            <div class="settings-header">
+                <span id="error-title">Batch Complete</span>
+                <button id="error-close" class="icon-btn">&times;</button>
+            </div>
+            <div class="settings-body">
+                <p id="error-summary"></p>
+                <pre id="error-details"></pre>
+                <div class="action-row">
+                    <button id="error-copy" class="btn-small">Copy Log</button>
+                    <button id="error-dismiss" class="btn-primary">Dismiss</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================ -->
+    <!-- WELCOME / FIRST-RUN OVERLAY -->
+    <!-- ============================================ -->
+    <div id="welcome-overlay" style="display:none;">
+        <div id="welcome-panel">
+            <div class="settings-header">
+                <span>Welcome to EditAccel</span>
+            </div>
+            <div class="settings-body">
+                <p style="margin-bottom:12px; line-height:1.5; color:#CCC;">
+                    EditAccel is ready to go! All required tools (yt-dlp and rembg) are bundled.
+                </p>
+                <div id="welcome-dep-results" class="dep-check-list" style="margin-bottom:12px;">
+                    <span style="color:#999;">Checking dependencies...</span>
+                </div>
+                <p style="margin-bottom:8px; line-height:1.5; color:#CCC;">
+                    <strong>Optional:</strong> To use the Recommend tab (stock media search), add free API keys:
+                </p>
+                <div class="form-section">
+                    <label>Pexels API Key
+                        <span class="info-bubble info-link" data-url="https://www.pexels.com/api/" title="Free &mdash; sign up at pexels.com/api">&#9432;</span>
+                    </label>
+                    <input type="text" id="welcome-pexels-key" placeholder="Optional">
+                </div>
+                <div class="form-section">
+                    <label>Pixabay API Key
+                        <span class="info-bubble info-link" data-url="https://pixabay.com/api/docs/" title="Free &mdash; sign up at pixabay.com/api/docs">&#9432;</span>
+                    </label>
+                    <input type="text" id="welcome-pixabay-key" placeholder="Optional">
+                </div>
+                <div class="action-row">
+                    <button id="welcome-done" class="btn-primary">Get Started</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="lib/CSInterface.js"></script>
+    <script src="js/cep-bridge.js"></script>
+    <script src="js/settings.js"></script>
+    <script src="js/mogrt-tab.js"></script>
+    <script src="js/video-tab.js"></script>
+    <script src="js/image-tab.js"></script>
+    <script src="js/recommend-tab.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>

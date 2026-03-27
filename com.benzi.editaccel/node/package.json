@@ -1,0 +1,7 @@
+{
+    "name": "editaccel-node",
+    "version": "1.0.0",
+    "description": "EditAccel Node.js backend for downloads, AI processing, and stock APIs",
+    "private": true,
+    "dependencies": {}
+}
