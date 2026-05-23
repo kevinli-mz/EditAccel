@@ -1,0 +1,40 @@
+{
+  "channel": "本子在隔壁",
+  "tokens": {
+    "colors": {
+      "_comment": "Fill in brand colors. Used by Remotion compositions for backgrounds, accents, text.",
+      "background": "#000000",
+      "foreground": "#FFFFFF",
+      "accent": "#FFD600"
+    },
+    "fonts": {
+      "_comment": "Font families available in remotion_brand_asset/assets/fonts/",
+      "display": "",
+      "body": ""
+    },
+    "motion": {
+      "_comment": "Default motion timings in seconds.",
+      "entranceDuration": 0.4,
+      "exitDuration": 0.3,
+      "easeIn": "power2.out",
+      "easeOut": "power2.in"
+    }
+  },
+  "presets": {
+    "quote": {
+      "description": "A spoken quote rendered as on-screen text card.",
+      "remotion_composition": "QuoteCardV2",
+      "hyperframes_block": null
+    },
+    "concept": {
+      "description": "A sequence of concept cards revealing key ideas.",
+      "remotion_composition": "ConceptCardsV2",
+      "hyperframes_block": null
+    },
+    "workflow": {
+      "description": "Step-by-step workflow / process reveal.",
+      "remotion_composition": "WorkflowReveal",
+      "hyperframes_block": null
+    }
+  }
+}

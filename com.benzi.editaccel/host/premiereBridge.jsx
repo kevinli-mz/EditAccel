@@ -647,3 +647,263 @@ function getClipCount(trackIndex) {
     var track = seq.videoTracks[parseInt(trackIndex, 10)];
     return JSON.stringify({ count: track.clips.numItems });
 }
+
+// ============================================================
+// PERIODS TAB — Period (duration) + Event (point) marker scan
+// ============================================================
+
+/**
+ * Parse "preset: <name>" from a marker comment. Case-insensitive on the key.
+ * Returns { preset: string|null, notes: string }.
+ */
+function parsePeriodComment(comment) {
+    var result = { preset: null, notes: '' };
+    if (!comment) return result;
+    var lines = String(comment).split(/\r?\n/);
+    var noteLines = [];
+    for (var i = 0; i < lines.length; i++) {
+        var line = lines[i];
+        var m = /^\s*preset\s*:\s*(.+?)\s*$/i.exec(line);
+        if (m && !result.preset) {
+            result.preset = m[1];
+        } else {
+            noteLines.push(line);
+        }
+    }
+    result.notes = noteLines.join('\n').replace(/^\s+|\s+$/g, '');
+    return result;
+}
+
+/**
+ * Slugify a string for use in sequence keys. ASCII-only, hyphenated.
+ * Falls back to 'period' if nothing usable remains.
+ */
+function slugify(str) {
+    if (!str) return 'period';
+    var s = String(str).toLowerCase();
+    s = s.replace(/[^a-z0-9]+/g, '-');
+    s = s.replace(/^-+|-+$/g, '');
+    if (!s) return 'period';
+    if (s.length > 40) s = s.substring(0, 40).replace(/-+$/, '');
+    return s;
+}
+
+/**
+ * Pad a number to N digits.
+ */
+function padN(n, width) {
+    var s = String(n);
+    while (s.length < width) s = '0' + s;
+    return s;
+}
+
+/**
+ * Scan markers and group: periods are duration markers (start != end) of
+ * `periodColor`; events are point markers (start == end) of `eventColor`
+ * that fall inside any period's range. Events outside any period are returned
+ * separately as `orphanEvents`.
+ *
+ * Returns:
+ *  {
+ *    sequence: { name, fps, width, height, durationSeconds },
+ *    periods: [
+ *      { key, title, preset, notes,
+ *        startSeconds, durationSeconds, startTicks, endTicks, timecode,
+ *        events: [{ timeRelativeSeconds, label, payload, startTicks }] }
+ *    ],
+ *    orphanEvents: [{ label, payload, startSeconds, startTicks, timecode }],
+ *    overlaps: [[periodKeyA, periodKeyB], ...]
+ *  }
+ */
+function getPeriodsAndEvents(periodColorIndex, eventColorIndex) {
+    var seq = app.project.activeSequence;
+    if (!seq) return JSON.stringify({ error: 'No active sequence' });
+
+    var pColor = parseInt(periodColorIndex, 10);
+    var eColor = parseInt(eventColorIndex, 10);
+    if (isNaN(pColor)) pColor = -1;
+    if (isNaN(eColor)) eColor = -1;
+
+    var periods = [];
+    var allEvents = [];
+
+    var marker = seq.markers.getFirstMarker();
+    while (marker) {
+        var startTicks = '0';
+        var endTicks = '0';
+        try {
+            startTicks = String(marker.start.ticks);
+            endTicks = String(marker.end.ticks);
+        } catch (e) {}
+
+        var colorIdx = -1;
+        try { colorIdx = marker.getColorByIndex(); } catch (e) {}
+
+        var startNum = Number(startTicks);
+        var endNum = Number(endTicks);
+        var isDuration = endNum > startNum;
+
+        if (colorIdx === pColor && isDuration) {
+            var parsed = parsePeriodComment(marker.comments || '');
+            periods.push({
+                _index: periods.length + 1,
+                title: marker.name || '',
+                preset: parsed.preset,
+                notes: parsed.notes,
+                startSeconds: startNum / TICKS_PER_SECOND,
+                durationSeconds: (endNum - startNum) / TICKS_PER_SECOND,
+                startTicks: startTicks,
+                endTicks: endTicks,
+                timecode: ticksToTimecode(startTicks),
+                events: []
+            });
+        } else if (colorIdx === eColor && !isDuration) {
+            allEvents.push({
+                label: marker.name || '',
+                payload: marker.comments || '',
+                startSeconds: startNum / TICKS_PER_SECOND,
+                startTicks: startTicks,
+                timecode: ticksToTimecode(startTicks)
+            });
+        }
+
+        marker = seq.markers.getNextMarker(marker);
+    }
+
+    // Sort periods by start time, assign keys after sort
+    periods.sort(function (a, b) { return Number(a.startTicks) - Number(b.startTicks); });
+    for (var p = 0; p < periods.length; p++) {
+        periods[p].key = 'p' + padN(p + 1, 3) + '-' + slugify(periods[p].title);
+        delete periods[p]._index;
+    }
+
+    // Detect overlapping periods (sorted, so neighbors only)
+    var overlaps = [];
+    for (var i = 1; i < periods.length; i++) {
+        var prev = periods[i - 1];
+        var cur = periods[i];
+        if (Number(cur.startTicks) < Number(prev.endTicks)) {
+            overlaps.push([prev.key, cur.key]);
+        }
+    }
+
+    // Assign events to periods (an event may match multiple periods if overlapping;
+    // assign to the first matching). Track orphans.
+    var orphanEvents = [];
+    for (var ei = 0; ei < allEvents.length; ei++) {
+        var ev = allEvents[ei];
+        var assigned = false;
+        for (var pi = 0; pi < periods.length; pi++) {
+            var prd = periods[pi];
+            var evTicks = Number(ev.startTicks);
+            if (evTicks >= Number(prd.startTicks) && evTicks < Number(prd.endTicks)) {
+                prd.events.push({
+                    timeRelativeSeconds: ev.startSeconds - prd.startSeconds,
+                    label: ev.label,
+                    payload: ev.payload,
+                    startTicks: ev.startTicks
+                });
+                assigned = true;
+                break;
+            }
+        }
+        if (!assigned) orphanEvents.push(ev);
+    }
+
+    // Sort each period's events by relative time
+    for (var pj = 0; pj < periods.length; pj++) {
+        periods[pj].events.sort(function (a, b) {
+            return a.timeRelativeSeconds - b.timeRelativeSeconds;
+        });
+    }
+
+    var seqDurationTicks = 0;
+    try { seqDurationTicks = Number(seq.end.ticks); } catch (e) {}
+
+    return JSON.stringify({
+        sequence: {
+            name: seq.name,
+            fps: getSequenceFPS(),
+            width: seq.frameSizeHorizontal,
+            height: seq.frameSizeVertical,
+            durationSeconds: seqDurationTicks / TICKS_PER_SECOND
+        },
+        periods: periods,
+        orphanEvents: orphanEvents,
+        overlaps: overlaps
+    });
+}
+
+/**
+ * Best-effort caption read from the active sequence's first caption track.
+ * Premiere's ExtendScript caption API is limited — this returns whatever it
+ * can find. Empty result means "fall back to whisper".
+ *
+ * Returns: { entries: [{ startSeconds, endSeconds, text }] }
+ */
+function getSequenceCaptions() {
+    var seq = app.project.activeSequence;
+    if (!seq) return JSON.stringify({ error: 'No active sequence' });
+
+    var entries = [];
+    try {
+        // captionTracks is the modern Premiere API. May not exist on older versions.
+        if (seq.captionTracks && seq.captionTracks.numTracks > 0) {
+            for (var t = 0; t < seq.captionTracks.numTracks; t++) {
+                var track = seq.captionTracks[t];
+                if (!track || !track.clips) continue;
+                for (var c = 0; c < track.clips.numItems; c++) {
+                    var clip = track.clips[c];
+                    var text = '';
+                    try {
+                        // The clip's projectItem points at a caption project item.
+                        // Caption text is accessible via getCaptionData() on some builds,
+                        // or from the clip name as fallback.
+                        if (typeof clip.getCaptionData === 'function') {
+                            text = String(clip.getCaptionData() || '');
+                        }
+                    } catch (e) {}
+                    if (!text && clip.name) text = clip.name;
+                    entries.push({
+                        startSeconds: Number(clip.start.ticks) / TICKS_PER_SECOND,
+                        endSeconds: Number(clip.end.ticks) / TICKS_PER_SECOND,
+                        text: text
+                    });
+                }
+                if (entries.length > 0) break; // first non-empty track wins
+            }
+        }
+    } catch (e) {
+        return JSON.stringify({ entries: [], error: 'Caption read failed: ' + e.message });
+    }
+
+    return JSON.stringify({ entries: entries });
+}
+
+/**
+ * Get the active sequence's source media file path, used as input for whisper
+ * fallback. Looks for the first audio clip on the first audio track and
+ * returns its media path.
+ *
+ * Returns: { path: string } or { error: string }
+ */
+function getSequenceFirstAudioPath() {
+    var seq = app.project.activeSequence;
+    if (!seq) return JSON.stringify({ error: 'No active sequence' });
+    try {
+        for (var t = 0; t < seq.audioTracks.numTracks; t++) {
+            var track = seq.audioTracks[t];
+            for (var c = 0; c < track.clips.numItems; c++) {
+                var clip = track.clips[c];
+                if (clip.projectItem) {
+                    var p = '';
+                    try { p = clip.projectItem.getMediaPath(); } catch (e) {}
+                    if (p) return JSON.stringify({ path: p });
+                }
+            }
+        }
+        return JSON.stringify({ error: 'No audio clip found on any track' });
+    } catch (e) {
+        return JSON.stringify({ error: e.message });
+    }
+}

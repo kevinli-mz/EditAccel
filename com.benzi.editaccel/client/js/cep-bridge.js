@@ -9,7 +9,8 @@
 var EditAccelBridge = (function () {
     var cs = new CSInterface();
     var _nodeModulesLoaded = false;
-    var Downloader, RembgRunner, StockAPI, DepChecker;
+    var _extensionPath = '';
+    var Downloader, RembgRunner, StockAPI, DepChecker, PeriodsExport;
 
     // Load Node.js modules (available in CEP with --enable-nodejs)
     function loadNodeModules() {
@@ -21,6 +22,8 @@ var EditAccelBridge = (function () {
             RembgRunner = require(nodePath + 'rembg-runner.js');
             StockAPI = require(nodePath + 'stock-api.js');
             DepChecker = require(nodePath + 'dep-checker.js');
+            PeriodsExport = require(nodePath + 'periods-export.js');
+            _extensionPath = extPath;
             _nodeModulesLoaded = true;
         } catch (e) {
             console.error('Failed to load Node modules:', e);
@@ -110,12 +113,26 @@ var EditAccelBridge = (function () {
                 filePath, trackIndex, startTicks, inPoint, outPoint, duration, scaleToFit
             ]);
         },
+        getPeriodsAndEvents: function (periodColor, eventColor) {
+            return callExtendScript('getPeriodsAndEvents', [periodColor, eventColor]);
+        },
+        getSequenceCaptions: function () { return callExtendScript('getSequenceCaptions'); },
+        getSequenceFirstAudioPath: function () { return callExtendScript('getSequenceFirstAudioPath'); },
+        getPeriodsAndEvents: function (periodColor, eventColor) {
+            return callExtendScript('getPeriodsAndEvents', [periodColor, eventColor]);
+        },
+        getSequenceCaptions: function () { return callExtendScript('getSequenceCaptions'); },
+        getSequenceFirstAudioPath: function () { return callExtendScript('getSequenceFirstAudioPath'); },
 
         // Node.js module access
         getDownloader: function () { loadNodeModules(); return Downloader; },
         getRembgRunner: function () { loadNodeModules(); return RembgRunner; },
         getStockAPI: function () { loadNodeModules(); return StockAPI; },
         getDepChecker: function () { loadNodeModules(); return DepChecker; },
+        getPeriodsExport: function () { loadNodeModules(); return PeriodsExport; },
+        getExtensionPath: function () { loadNodeModules(); return _extensionPath; },
+        getPeriodsExport: function () { loadNodeModules(); return PeriodsExport; },
+        getExtensionPath: function () { loadNodeModules(); return _extensionPath; },
 
         /** Populate a <select> element with marker color options. */
         populateMarkerColorSelect: function (selectEl) {

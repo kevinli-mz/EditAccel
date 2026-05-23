@@ -22,6 +22,7 @@
         <button class="tab-btn" data-tab="video">Video</button>
         <button class="tab-btn" data-tab="image">Image</button>
         <button class="tab-btn" data-tab="recommend">Recommend</button>
+        <button class="tab-btn" data-tab="periods">Periods</button>
     </div>
 
     <!-- ============================================ -->
@@ -236,6 +237,82 @@
     </div>
 
     <!-- ============================================ -->
+    <!-- PERIODS TAB -->
+    <!-- ============================================ -->
+    <div id="tab-periods" class="tab-content">
+        <div class="notice-bar" style="background:#1A2733; border-color:#2E4D6B; color:#90CAF9;">
+            Period = duration marker. Event = point marker inside a period.
+            Set <code>preset: &lt;name&gt;</code> in a period's comment to assign a preset.
+        </div>
+
+        <div class="form-section">
+            <label>Period Marker Color</label>
+            <select id="periods-period-color"></select>
+        </div>
+
+        <div class="form-section">
+            <label>Event Marker Color</label>
+            <select id="periods-event-color"></select>
+        </div>
+
+        <div class="action-row">
+            <button id="periods-scan" class="btn-primary">Scan Markers</button>
+        </div>
+
+        <div id="periods-issues" class="notice-bar" style="display:none;"></div>
+
+        <div id="periods-preview" class="preview-table" style="display:none;">
+            <div id="periods-list"></div>
+        </div>
+
+        <div class="action-row" id="periods-actions" style="display:none;">
+            <button id="periods-copy-spec" class="btn-small">Copy spec.json</button>
+            <button id="periods-copy-prompt" class="btn-small">Copy prompt.md</button>
+            <button id="periods-export" class="btn-primary">Export to Folder</button>
+        </div>
+
+        <div id="periods-progress" class="progress-area" style="display:none;"></div>
+    </div>
+
+    <!-- ============================================ -->
+    <!-- PERIODS TAB -->
+    <!-- ============================================ -->
+    <div id="tab-periods" class="tab-content">
+        <div class="notice-bar" style="background:#1A2733; border-color:#2E4D6B; color:#90CAF9;">
+            Period = duration marker. Event = point marker inside a period.
+            Set <code>preset: &lt;name&gt;</code> in a period's comment to assign a preset.
+        </div>
+
+        <div class="form-section">
+            <label>Period Marker Color</label>
+            <select id="periods-period-color"></select>
+        </div>
+
+        <div class="form-section">
+            <label>Event Marker Color</label>
+            <select id="periods-event-color"></select>
+        </div>
+
+        <div class="action-row">
+            <button id="periods-scan" class="btn-primary">Scan Markers</button>
+        </div>
+
+        <div id="periods-issues" class="notice-bar" style="display:none;"></div>
+
+        <div id="periods-preview" class="preview-table" style="display:none;">
+            <div id="periods-list"></div>
+        </div>
+
+        <div class="action-row" id="periods-actions" style="display:none;">
+            <button id="periods-copy-spec" class="btn-small">Copy spec.json</button>
+            <button id="periods-copy-prompt" class="btn-small">Copy prompt.md</button>
+            <button id="periods-export" class="btn-primary">Export to Folder</button>
+        </div>
+
+        <div id="periods-progress" class="progress-area" style="display:none;"></div>
+    </div>
+
+    <!-- ============================================ -->
     <!-- SETTINGS OVERLAY -->
     <!-- ============================================ -->
     <div id="settings-overlay" style="display:none;">
@@ -291,6 +368,106 @@
                         <span class="info-bubble" title="Bundled with EditAccel. Leave blank to use the built-in version, or enter a custom path.">&#9432;</span>
                     </label>
                     <input type="text" id="set-rembg-path" placeholder="Leave blank for bundled version">
+                </div>
+                <hr>
+                <div class="form-section">
+                    <label>Periods — Default Period Marker Color</label>
+                    <select id="set-periods-period-color"></select>
+                </div>
+                <div class="form-section">
+                    <label>Periods — Default Event Marker Color</label>
+                    <select id="set-periods-event-color"></select>
+                </div>
+                <div class="form-section">
+                    <label>Periods — Style Contract Path
+                        <span class="info-bubble" title="Absolute path or relative to the extension folder. Defaults to com.benzi.editaccel/config/style-contract.json">&#9432;</span>
+                    </label>
+                    <input type="text" id="set-periods-contract-path" placeholder="Leave blank for default">
+                </div>
+                <div class="form-section">
+                    <label>Periods — Presets
+                        <span class="info-bubble" title="Each preset has a name (used in marker comments as 'preset: NAME') and a prompt description fed to the agent.">&#9432;</span>
+                    </label>
+                    <div id="set-presets-list"></div>
+                    <button id="set-presets-add" class="btn-small" style="margin-top:4px;">+ Add Preset</button>
+                </div>
+                <div class="form-section">
+                    <label>Periods — Whisper Language
+                        <span class="info-bubble" title="Language code for whisper transcription fallback. 'zh' for Chinese.">&#9432;</span>
+                    </label>
+                    <input type="text" id="set-whisper-lang" placeholder="zh" value="zh">
+                </div>
+                <div class="form-section">
+                    <label>Periods — Whisper Model</label>
+                    <select id="set-whisper-model">
+                        <option value="large-v3">large-v3 (best)</option>
+                        <option value="medium">medium</option>
+                        <option value="small">small</option>
+                        <option value="base">base</option>
+                    </select>
+                </div>
+                <div class="form-section">
+                    <label>Periods — Whisper Engine</label>
+                    <select id="set-whisper-engine">
+                        <option value="whisper-cpp">whisper.cpp (local, fast on Apple Silicon)</option>
+                        <option value="openai">OpenAI Whisper API</option>
+                    </select>
+                </div>
+                <div class="form-section">
+                    <label>Periods — Claude CLI Path
+                        <span class="info-bubble" title="Leave blank to use 'claude' on PATH.">&#9432;</span>
+                    </label>
+                    <input type="text" id="set-claude-path" placeholder="Leave blank to use PATH">
+                </div>
+                <hr>
+                <div class="form-section">
+                    <label>Periods — Default Period Marker Color</label>
+                    <select id="set-periods-period-color"></select>
+                </div>
+                <div class="form-section">
+                    <label>Periods — Default Event Marker Color</label>
+                    <select id="set-periods-event-color"></select>
+                </div>
+                <div class="form-section">
+                    <label>Periods — Style Contract Path
+                        <span class="info-bubble" title="Absolute path or relative to the extension folder. Defaults to com.benzi.editaccel/config/style-contract.json">&#9432;</span>
+                    </label>
+                    <input type="text" id="set-periods-contract-path" placeholder="Leave blank for default">
+                </div>
+                <div class="form-section">
+                    <label>Periods — Presets
+                        <span class="info-bubble" title="Each preset has a name (used in marker comments as 'preset: NAME') and a prompt description fed to the agent.">&#9432;</span>
+                    </label>
+                    <div id="set-presets-list"></div>
+                    <button id="set-presets-add" class="btn-small" style="margin-top:4px;">+ Add Preset</button>
+                </div>
+                <div class="form-section">
+                    <label>Periods — Whisper Language
+                        <span class="info-bubble" title="Language code for whisper transcription fallback. 'zh' for Chinese.">&#9432;</span>
+                    </label>
+                    <input type="text" id="set-whisper-lang" placeholder="zh" value="zh">
+                </div>
+                <div class="form-section">
+                    <label>Periods — Whisper Model</label>
+                    <select id="set-whisper-model">
+                        <option value="large-v3">large-v3 (best)</option>
+                        <option value="medium">medium</option>
+                        <option value="small">small</option>
+                        <option value="base">base</option>
+                    </select>
+                </div>
+                <div class="form-section">
+                    <label>Periods — Whisper Engine</label>
+                    <select id="set-whisper-engine">
+                        <option value="whisper-cpp">whisper.cpp (local, fast on Apple Silicon)</option>
+                        <option value="openai">OpenAI Whisper API</option>
+                    </select>
+                </div>
+                <div class="form-section">
+                    <label>Periods — Claude CLI Path
+                        <span class="info-bubble" title="Leave blank to use 'claude' on PATH.">&#9432;</span>
+                    </label>
+                    <input type="text" id="set-claude-path" placeholder="Leave blank to use PATH">
                 </div>
                 <hr>
                 <div class="form-section">
@@ -372,6 +549,7 @@
     <script src="js/video-tab.js"></script>
     <script src="js/image-tab.js"></script>
     <script src="js/recommend-tab.js"></script>
+    <script src="js/periods-tab.js"></script>
     <script src="js/main.js"></script>
 </body>
 </html>

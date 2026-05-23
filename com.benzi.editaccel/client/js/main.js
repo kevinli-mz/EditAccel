@@ -2,7 +2,7 @@
  * EditAccel — Main Controller
  * Tab switching, settings panel, error modal, welcome flow, and initialization.
  */
-/* globals EditAccelBridge, EditAccelSettings, MOGRTTab, VideoTab, ImageTab, RecommendTab */
+/* globals EditAccelBridge, EditAccelSettings, MOGRTTab, VideoTab, ImageTab, RecommendTab, PeriodsTab */
 'use strict';
 
 (function () {
@@ -180,6 +180,30 @@
         VideoTab.init();
         ImageTab.init();
         RecommendTab.init();
+        PeriodsTab.init();
+
+        // Settings: Add Preset button (Periods tab settings)
+        var addPresetBtn = document.getElementById('set-presets-add');
+        if (addPresetBtn) {
+            addPresetBtn.addEventListener('click', function () {
+                var presets = EditAccelSettings.get('periodsPresets') || [];
+                presets.push({ name: '', prompt: '' });
+                EditAccelSettings.set('periodsPresets', presets);
+                EditAccelSettings.populateUI();
+            });
+        }
+        PeriodsTab.init();
+
+        // Settings: Add Preset button (Periods tab settings)
+        var addPresetBtn = document.getElementById('set-presets-add');
+        if (addPresetBtn) {
+            addPresetBtn.addEventListener('click', function () {
+                var presets = EditAccelSettings.get('periodsPresets') || [];
+                presets.push({ name: '', prompt: '' });
+                EditAccelSettings.set('periodsPresets', presets);
+                EditAccelSettings.populateUI();
+            });
+        }
 
         updateStatus();
         setInterval(updateStatus, 5000);
