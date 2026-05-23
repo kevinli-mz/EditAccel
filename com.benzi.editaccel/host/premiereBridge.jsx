@@ -744,12 +744,11 @@ function getPeriodsAndEvents(periodColorIndex, eventColorIndex) {
         var isDuration = endNum > startNum;
 
         if (colorIdx === pColor && isDuration) {
-            var parsed = parsePeriodComment(marker.comments || '');
             periods.push({
                 _index: periods.length + 1,
                 title: marker.name || '',
-                preset: parsed.preset,
-                notes: parsed.notes,
+                preset: null,
+                notes: marker.comments || '',
                 startSeconds: startNum / TICKS_PER_SECOND,
                 durationSeconds: (endNum - startNum) / TICKS_PER_SECOND,
                 startTicks: startTicks,
@@ -835,49 +834,97 @@ function getPeriodsAndEvents(periodColorIndex, eventColorIndex) {
 }
 
 /**
- * Best-effort caption read from the active sequence's first caption track.
- * Premiere's ExtendScript caption API is limited — this returns whatever it
- * can find. Empty result means "fall back to whisper".
+ * Best-effort caption read from the active sequence's caption tracks.
+ * Premiere's ExtendScript caption API varies by version — this tries several
+ * property paths and returns whatever it can find, plus a debug summary.
  *
- * Returns: { entries: [{ startSeconds, endSeconds, text }] }
+ * Returns: { entries: [{ startSeconds, endSeconds, text }], debug: string }
  */
 function getSequenceCaptions() {
     var seq = app.project.activeSequence;
     if (!seq) return JSON.stringify({ error: 'No active sequence' });
 
     var entries = [];
+    var debug = [];
+
+    function dbg(msg) { debug.push(msg); }
+
     try {
-        // captionTracks is the modern Premiere API. May not exist on older versions.
-        if (seq.captionTracks && seq.captionTracks.numTracks > 0) {
-            for (var t = 0; t < seq.captionTracks.numTracks; t++) {
-                var track = seq.captionTracks[t];
-                if (!track || !track.clips) continue;
-                for (var c = 0; c < track.clips.numItems; c++) {
-                    var clip = track.clips[c];
-                    var text = '';
+        if (!seq.captionTracks) {
+            dbg('seq.captionTracks is undefined (Premiere version may not expose it)');
+            return JSON.stringify({ entries: [], debug: debug.join(' | ') });
+        }
+        dbg('captionTracks.numTracks=' + seq.captionTracks.numTracks);
+
+        for (var t = 0; t < seq.captionTracks.numTracks; t++) {
+            var track = seq.captionTracks[t];
+            if (!track) { dbg('track ' + t + ' is null'); continue; }
+            if (!track.clips) { dbg('track ' + t + ' has no clips collection'); continue; }
+            var nClips = track.clips.numItems;
+            dbg('track ' + t + ' clips=' + nClips);
+
+            for (var c = 0; c < nClips; c++) {
+                var clip = track.clips[c];
+                var text = '';
+
+                // Strategy 1: getCaptionData() if present
+                try {
+                    if (typeof clip.getCaptionData === 'function') {
+                        var d = clip.getCaptionData();
+                        if (d) text = String(d);
+                    }
+                } catch (e) {}
+
+                // Strategy 2: clip.name (often holds the caption text in newer Pr)
+                if (!text && clip.name) text = String(clip.name);
+
+                // Strategy 3: clip.projectItem.name
+                if (!text) {
                     try {
-                        // The clip's projectItem points at a caption project item.
-                        // Caption text is accessible via getCaptionData() on some builds,
-                        // or from the clip name as fallback.
-                        if (typeof clip.getCaptionData === 'function') {
-                            text = String(clip.getCaptionData() || '');
+                        if (clip.projectItem && clip.projectItem.name) {
+                            text = String(clip.projectItem.name);
                         }
                     } catch (e) {}
-                    if (!text && clip.name) text = clip.name;
-                    entries.push({
-                        startSeconds: Number(clip.start.ticks) / TICKS_PER_SECOND,
-                        endSeconds: Number(clip.end.ticks) / TICKS_PER_SECOND,
-                        text: text
-                    });
                 }
-                if (entries.length > 0) break; // first non-empty track wins
+
+                // Strategy 4: clip.projectItem.getXMPMetadata() — XML w/ caption
+                if (!text) {
+                    try {
+                        if (clip.projectItem && typeof clip.projectItem.getXMPMetadata === 'function') {
+                            var xmp = clip.projectItem.getXMPMetadata();
+                            if (xmp) {
+                                // Crude extraction: find <rdf:li>...</rdf:li> with caption-like content
+                                var m = /<rdf:li[^>]*>([\s\S]*?)<\/rdf:li>/.exec(xmp);
+                                if (m) text = m[1].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+                            }
+                        }
+                    } catch (e) {}
+                }
+
+                var startTicks = '0', endTicks = '0';
+                try { startTicks = String(clip.start.ticks); } catch (e) {}
+                try { endTicks = String(clip.end.ticks); } catch (e) {}
+
+                entries.push({
+                    startSeconds: Number(startTicks) / TICKS_PER_SECOND,
+                    endSeconds: Number(endTicks) / TICKS_PER_SECOND,
+                    text: text
+                });
+            }
+            if (entries.length > 0) {
+                dbg('using track ' + t + ' (first non-empty)');
+                break;
             }
         }
     } catch (e) {
-        return JSON.stringify({ entries: [], error: 'Caption read failed: ' + e.message });
+        return JSON.stringify({ entries: [], debug: debug.join(' | '), error: 'Caption read failed: ' + e.message });
     }
 
-    return JSON.stringify({ entries: entries });
+    // Filter empties; report textless count separately
+    var withText = entries.filter(function (e) { return e.text && e.text.length > 0; });
+    dbg('entries=' + entries.length + ' withText=' + withText.length);
+
+    return JSON.stringify({ entries: withText, debug: debug.join(' | '), totalRaw: entries.length });
 }
 
 /**

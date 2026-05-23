@@ -192,9 +192,38 @@ function sliceTranscriptByPeriods(captionEntries, periods) {
     return out;
 }
 
+/**
+ * Parse an SRT (SubRip) subtitle file into [{startSeconds, endSeconds, text}].
+ * Handles \r\n line endings and both ',' and '.' millisecond separators.
+ */
+function parseSrt(srtText) {
+    if (!srtText) return [];
+    var entries = [];
+    var blocks = String(srtText).replace(/\r\n/g, '\n').replace(/\r/g, '\n').split(/\n\n+/);
+    var timingRe = /(\d+):(\d+):(\d+)[,.](\d+)\s*-->\s*(\d+):(\d+):(\d+)[,.](\d+)/;
+    blocks.forEach(function (block) {
+        var lines = block.split('\n').filter(function (l) { return l.length > 0; });
+        if (lines.length < 2) return;
+        var timingIdx = -1;
+        for (var i = 0; i < lines.length; i++) {
+            if (timingRe.test(lines[i])) { timingIdx = i; break; }
+        }
+        if (timingIdx < 0) return;
+        var m = timingRe.exec(lines[timingIdx]);
+        var startSec = (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]) + (+m[4]) / 1000;
+        var endSec = (+m[5]) * 3600 + (+m[6]) * 60 + (+m[7]) + (+m[8]) / 1000;
+        var text = lines.slice(timingIdx + 1).join(' ').trim();
+        // Strip simple HTML tags Premiere sometimes adds
+        text = text.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+        if (text) entries.push({ startSeconds: startSec, endSeconds: endSec, text: text });
+    });
+    return entries;
+}
+
 module.exports = {
     buildSpec: buildSpec,
     renderPrompt: renderPrompt,
     writeRun: writeRun,
-    sliceTranscriptByPeriods: sliceTranscriptByPeriods
+    sliceTranscriptByPeriods: sliceTranscriptByPeriods,
+    parseSrt: parseSrt
 };

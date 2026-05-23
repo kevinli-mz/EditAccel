@@ -1,28 +1,34 @@
-# EditAccel — Periods Render Brief
+# Motion Graphics Render Brief
 
-You are generating short branded video clips for the channel **{{channel}}**.
+## Your Role
 
-**Engine:** Remotion. Use the `benzi-remotion` skill for compositions, motion, and project setup conventions.
+You are a motion graphics designer for the channel **{{channel}}**. Your job is to design and render short Remotion clips that slot into a Premiere Pro timeline between live-action segments.
 
-**Style contract:** read `{{style_contract_path}}` for colors, fonts, motion timings, and the canonical composition each preset maps to.
+For each **period** in this brief, design and render one MP4. Each period has:
+- a **preset** (the visual archetype — e.g. quote / concept / workflow)
+- a **transcript** of what's being said during the period (rebased so 0s = period start)
+- an **event timeline** of beats that should land at specific times within the clip
 
-**Run folder:** `{{run_folder}}` — all output goes here.
+## Tools You Should Use
 
-**Sequence:** {{sequence_name}} · {{sequence_width}}x{{sequence_height}} @ {{sequence_fps}}fps · generated {{generated_at}}
+1. **`benzi-remotion` skill** — invoke this first. It loads brand fonts, motion language, and Remotion project conventions for this channel.
+2. **Style contract** at `{{style_contract_path}}` — colors, fonts, motion tokens, and which canonical Remotion composition each preset extends. Your per-period composition **MUST extend or compose from the preset's canonical composition**. Do NOT invent new visual languages.
 
----
+## Output Contract
 
-## Output contract
+- **Run folder:** `{{run_folder}}` — your working directory. All work goes here.
+- **Per period:** create a Remotion composition named exactly the period's `key` (see below), matching `duration_seconds` and `{{sequence_fps}}` fps.
+- **Render command** (per period, from the run folder):
+  ```
+  npx remotion render src/index.ts <key> out/<key>.mp4
+  ```
+- **Final MP4 path:** `{{run_folder}}/out/<key>.mp4`
 
-For each period below:
+If a period fails to render, exit non-zero with a message naming the `key`, then continue with other periods.
 
-1. Create a Remotion composition named exactly `{{output_composition}}` (will vary per period).
-2. Match the period's `duration_seconds` and `fps` exactly.
-3. Render to MP4 at the path `{{output_mp4}}` (relative to the run folder).
-4. The composition must extend / reuse the preset's canonical composition from the style contract — do NOT invent new visual languages.
-5. Event timings drive on-screen beats. Place each event's content at its `time (s)` value within the composition.
+## Sequence Context
 
-**Failure protocol:** if a period fails to render, exit non-zero with a message naming the period `key`. Other periods should still attempt.
+**{{sequence_name}}** · {{sequence_width}}×{{sequence_height}} @ {{sequence_fps}}fps · generated {{generated_at}}
 
 ---
 
@@ -31,11 +37,10 @@ For each period below:
 {{#each period}}
 ### `{{key}}` — {{title}}
 
-- **Preset:** {{preset}}
-- **Preset brief:** {{preset_description}}
+- **Preset:** `{{preset}}` — {{preset_description}}
 - **Notes:** {{notes}}
 - **Duration:** {{duration_seconds}}s @ {{fps}}fps
-- **Output:** `{{output_mp4}}` (composition: `{{output_composition}}`)
+- **Output:** `out/{{key}}.mp4`
 
 **Transcript (rebased to period start):**
 

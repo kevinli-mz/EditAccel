@@ -106,6 +106,63 @@ var EditAccelSettings = (function () {
         var cl = document.getElementById('set-claude-path');
         if (cl) cl.value = _settings.claudePath || '';
         renderPresetsList();
+        loadPromptTemplateIntoUI();
+    }
+
+    function getExtPath() {
+        // Avoid dependency on EditAccelBridge for path resolution
+        try {
+            var cs = new CSInterface();
+            return cs.getSystemPath(SystemPath.EXTENSION);
+        } catch (e) { return ''; }
+    }
+
+    function loadPromptTemplateIntoUI() {
+        var ta = document.getElementById('set-prompt-template');
+        if (!ta) return;
+        var fs = require('fs');
+        var path = require('path');
+        var p = path.join(getExtPath(), 'config', 'prompt-template.md');
+        try {
+            ta.value = fs.readFileSync(p, 'utf8');
+            var status = document.getElementById('set-prompt-status');
+            if (status) status.textContent = 'loaded from ' + p;
+        } catch (e) {
+            ta.value = '';
+            var s2 = document.getElementById('set-prompt-status');
+            if (s2) s2.textContent = 'failed to load: ' + e.message;
+        }
+    }
+
+    function savePromptTemplateFromUI() {
+        var ta = document.getElementById('set-prompt-template');
+        if (!ta) return;
+        var fs = require('fs');
+        var path = require('path');
+        var p = path.join(getExtPath(), 'config', 'prompt-template.md');
+        try {
+            fs.writeFileSync(p, ta.value, 'utf8');
+        } catch (e) {
+            console.error('Failed to save prompt template:', e);
+        }
+    }
+
+    function resetPromptTemplate() {
+        var fs = require('fs');
+        var path = require('path');
+        var defaultPath = path.join(getExtPath(), 'config', 'prompt-template.default.md');
+        var targetPath = path.join(getExtPath(), 'config', 'prompt-template.md');
+        try {
+            var def = fs.readFileSync(defaultPath, 'utf8');
+            fs.writeFileSync(targetPath, def, 'utf8');
+            var ta = document.getElementById('set-prompt-template');
+            if (ta) ta.value = def;
+            var status = document.getElementById('set-prompt-status');
+            if (status) status.textContent = 'reset from default';
+        } catch (e) {
+            var s2 = document.getElementById('set-prompt-status');
+            if (s2) s2.textContent = 'reset failed: ' + e.message;
+        }
     }
 
     function renderPresetsList() {
@@ -173,6 +230,7 @@ var EditAccelSettings = (function () {
         var cl = document.getElementById('set-claude-path');
         if (cl) _settings.claudePath = cl.value.trim();
         save();
+        savePromptTemplateFromUI();
     }
 
     /** Get stock API keys. */
@@ -208,6 +266,7 @@ var EditAccelSettings = (function () {
         getStockKeys: getStockKeys,
         isSetupComplete: isSetupComplete,
         markSetupComplete: markSetupComplete,
+        resetPromptTemplate: resetPromptTemplate,
         defaults: defaults
     };
 })();

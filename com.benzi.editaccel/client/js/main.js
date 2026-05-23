@@ -192,16 +192,12 @@
                 EditAccelSettings.populateUI();
             });
         }
-        PeriodsTab.init();
 
-        // Settings: Add Preset button (Periods tab settings)
-        var addPresetBtn = document.getElementById('set-presets-add');
-        if (addPresetBtn) {
-            addPresetBtn.addEventListener('click', function () {
-                var presets = EditAccelSettings.get('periodsPresets') || [];
-                presets.push({ name: '', prompt: '' });
-                EditAccelSettings.set('periodsPresets', presets);
-                EditAccelSettings.populateUI();
+        // Settings: Reset Prompt Template
+        var resetPromptBtn = document.getElementById('set-prompt-reset');
+        if (resetPromptBtn) {
+            resetPromptBtn.addEventListener('click', function () {
+                EditAccelSettings.resetPromptTemplate();
             });
         }
 
