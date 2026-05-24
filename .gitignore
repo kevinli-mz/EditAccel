@@ -1,4 +1,7 @@
-.DS_Store
-node_modules/
-*.log
-.debug
+# Bundled binaries — install via: brew install yt-dlp; pip3 install rembg
+com.benzi.editaccel/bin/rembg-cli
+com.benzi.editaccel/bin/yt-dlp
+
+# Run outputs
+com.benzi.editaccel/.editaccel/
+.editaccel/
